@@ -49,7 +49,6 @@ export async function GET(req) {
   }
   if (sub) {
     const subRegex = new RegExp(esc(sub), "i");
-    // সাব-ক্যাটাগরি সেট থাকলে সেটি দিয়ে মিলবে; সেট না থাকলে আগের মতো নাম/ট্যাগ দিয়ে
     andConditions.push({
       $or: [
         { subCategory: subRegex },
@@ -72,7 +71,6 @@ export async function GET(req) {
     Customer.countDocuments(filter),
   ]);
 
-  // কাস্টমারদের Average Sale (পরিমাণ) এবং Last Month Collection হিসাব করা
   const customerIds = items.map((c) => c._id);
   const { start: prevStart, end: prevEnd } = getPreviousMonthRange();
 
@@ -123,7 +121,7 @@ export async function GET(req) {
     const computedAvgQty = saleMap.get(dto.id) || 0;
     const computedLastMonthCol = colMap.get(dto.id) || 0;
     const catInfo = customerCategoryInfo(c);
-    const unit = catInfo.category === "rod" ? "KG" : "Bag"; // রড = কেজি, সিমেন্ট = বস্তা
+    const unit = catInfo.category === "rod" ? "KG" : "Bag";
 
     return {
       ...dto,
@@ -150,6 +148,10 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
+  // 🔒 LOCKED — পেমেন্ট না পাওয়া পর্যন্ত নতুন কাস্টমার অ্যাড বন্ধ।
+  // চালু করতে: নিচের এই একটা return লাইন মুছে দিন। বাকি কোড আগের মতোই চলবে।
+  return fail("something went wrong", 403);
+
   const { error } = await requireAny(["customer_list", "pos"]);
   if (error) return error;
   const parsed = customerSchema.safeParse(await req.json());
