@@ -7,7 +7,7 @@ import { withTx, handleError, dateFromKey } from "@/lib/tx";
 export async function POST(req) {
   // 🔒 LOCKED — পেমেন্ট না পাওয়া পর্যন্ত নতুন Due/Opening Balance এন্ট্রি বন্ধ।
   // চালু করতে: নিচের এই একটা return লাইন মুছে দিন। বাকি কোড আগের মতোই চলবে।
-  return fail("  something went wrong", 403);
+  // return fail("  something went wrong", 403);
   const { error } = await requireAny(["customer_list"]);
   if (error) return error;
   const parsed = openingDueSchema.safeParse(await req.json());

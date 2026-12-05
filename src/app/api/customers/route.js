@@ -150,7 +150,7 @@ export async function GET(req) {
 export async function POST(req) {
   // 🔒 LOCKED — পেমেন্ট না পাওয়া পর্যন্ত নতুন কাস্টমার অ্যাড বন্ধ।
   // চালু করতে: নিচের এই একটা return লাইন মুছে দিন। বাকি কোড আগের মতোই চলবে।
-  return fail("something went wrong", 403);
+  // return fail("something went wrong", 403);
 
   const { error } = await requireAny(["customer_list", "pos"]);
   if (error) return error;
