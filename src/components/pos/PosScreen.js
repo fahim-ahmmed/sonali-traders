@@ -128,14 +128,11 @@ export default function PosScreen({ isAdmin }) {
     if (!res.ok) return toast(res.error, "error");
     toast(res.data.status === "approved" ? "Sale completed" : "Sent for approval");
 
+    // ইনভয়েসের জন্য ডেটা তৈরি করে রাখা হচ্ছে, কিন্তু এখনই PDF বানানো হচ্ছে না।
+    // "Download Invoice" বাটনে ক্লিক করলে তখন PDF তৈরি হয়ে ডাউনলোড হবে।
     let invoice = null;
     if (res.data.status === "approved") {
       invoice = buildInvoiceData(res.data, filled);
-      try {
-        generateInvoicePdf(invoice);
-      } catch (err) {
-        toast("Sale saved, but the invoice PDF couldn't be generated", "error");
-      }
     }
 
     setDone({ ...res.data, customerName: customer.name, invoice });
@@ -154,6 +151,16 @@ export default function PosScreen({ isAdmin }) {
     setDone(null);
     setMore(false);
     setDate(dhakaDateKey());
+  }
+
+  function downloadInvoice() {
+    if (!done?.invoice) return;
+    try {
+      generateInvoicePdf(done.invoice);
+    } catch (err) {
+      console.error("Invoice PDF error:", err);
+      toast("Couldn't generate the invoice PDF. Check the browser console.", "error");
+    }
   }
 
   if (done) {
@@ -175,7 +182,7 @@ export default function PosScreen({ isAdmin }) {
             {approved && done.invoice && (
               <button
                 type="button"
-                onClick={() => generateInvoicePdf(done.invoice)}
+                onClick={downloadInvoice}
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100"
               >
                 <FileDown className="h-4 w-4" aria-hidden /> Download Invoice

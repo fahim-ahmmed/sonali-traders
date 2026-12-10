@@ -1,7 +1,6 @@
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatMoney } from "./money";
-
 const NAVY = "#0B2239";
 const BLUE = "#1769AA";
 const GOLD = "#F0A63D";
