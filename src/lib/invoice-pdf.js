@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
+import "jspdf-autotable";
 import { formatMoney } from "./money";
 const NAVY = "#0B2239";
 const BLUE = "#1769AA";
@@ -71,7 +71,7 @@ export function generateInvoicePdf(data) {
     formatMoney(it.lineTotal),
   ]);
 
-  autoTable(doc, {
+  doc.autoTable({
     startY: y + 70,
     head: [["NO", "DESCRIPTION", "QTY", "PRICE", "TOTAL"]],
     body: rows,
