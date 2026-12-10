@@ -8,10 +8,6 @@ import Category from "@/models/Category";
 import Sale from "@/models/Sale";
 
 export async function POST(req) {
-  // 🔒 LOCKED — পেমেন্ট না পাওয়া পর্যন্ত POS থেকে নতুন সেল বন্ধ।
-  // চালু করতে: নিচের এই একটা return লাইন মুছে দিন। বাকি কোড আগের মতোই চলবে।
-  // return fail(" something went wrong", 403);
-
   const { user, error } = await requireUser("pos");
   if (error) return error;
   const parsed = saleSchema.safeParse(await req.json());
@@ -79,11 +75,19 @@ export async function POST(req) {
       return sale;
     });
 
+    // ইনভয়েস PDF বানানোর জন্য (শুধু approved সেলে কাজে লাগবে) দরকারি তথ্য রেসপন্সে যোগ করা হলো
     return ok({
       id: String(out._id),
       status: out.status,
       invoiceNo: out.invoiceNo || null,
       customerId: String(out.customerId),
+      date: d.date,
+      items: out.items,
+      extraCostLabel: out.extraCostLabel,
+      extraCost: out.extraCost,
+      total: out.total,
+      paid: out.paid,
+      due: out.status === "approved" ? out.dueAfter : null,
     }, 201);
   } catch (e) {
     return handleError(e);

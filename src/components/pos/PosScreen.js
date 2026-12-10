@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ChevronDown, Coins, Info, Loader2, PackageOpen, Plus, Trash2, UserPlus, UserRound } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Coins, FileDown, Info, Loader2, PackageOpen, Plus, Trash2, UserPlus, UserRound } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input, { Textarea } from "@/components/ui/Input";
 import ProductSelect from "@/components/shared/ProductSelect";
@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import CustomerPicker from "@/components/forms/CustomerPicker";
 import { dhakaDateKey } from "@/lib/dates";
 import { formatMoney, toPaisa, toTaka } from "@/lib/money";
+import { generateInvoicePdf } from "@/lib/invoice-pdf";
 
 const newRef = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 let seq = 0;
@@ -75,6 +76,34 @@ export default function PosScreen({ isAdmin }) {
     return { ok: !Object.keys(e).length, filled };
   }
 
+  // রেসপন্স বা লোকাল স্টেট থেকে ইনভয়েস PDF-এর জন্য ডেটা সাজানো হয়
+  function buildInvoiceData(resData, filled) {
+    const rawItems = resData.items?.length
+      ? resData.items
+      : filled.map((l) => ({ name: l.product?.name, category: l.product?.category, qty: Number(l.qty), rate: toPaisa(l.rate), lineTotal: lineTotal(l) }));
+
+    return {
+      invoiceNo: resData.invoiceNo,
+      date,
+      customer: { name: customer.name, phone: customer.phone, address: customer.address },
+      items: rawItems.map((it) => ({
+        name: it.name,
+        unit: unitOf({ category: it.category }),
+        qty: it.qty,
+        rate: it.rate,
+        lineTotal: it.lineTotal,
+      })),
+      extraCostLabel: resData.extraCostLabel ?? extraCostLabel.trim(),
+      extraCost: resData.extraCost ?? extraCostP,
+      itemsSubtotal,
+      total: resData.total ?? total,
+      paid: resData.paid ?? paidP,
+      due: resData.due != null ? Math.max(resData.due, 0) : null,
+      advance: resData.due != null ? Math.max(-resData.due, 0) : null,
+      remarks,
+    };
+  }
+
   async function submit() {
     if (saving) return;
     const { ok, filled } = validate();
@@ -98,7 +127,18 @@ export default function PosScreen({ isAdmin }) {
     setSaving(false);
     if (!res.ok) return toast(res.error, "error");
     toast(res.data.status === "approved" ? "Sale completed" : "Sent for approval");
-    setDone({ ...res.data, customerName: customer.name });
+
+    let invoice = null;
+    if (res.data.status === "approved") {
+      invoice = buildInvoiceData(res.data, filled);
+      try {
+        generateInvoicePdf(invoice);
+      } catch (err) {
+        toast("Sale saved, but the invoice PDF couldn't be generated", "error");
+      }
+    }
+
+    setDone({ ...res.data, customerName: customer.name, invoice });
   }
 
   function reset() {
@@ -132,6 +172,15 @@ export default function PosScreen({ isAdmin }) {
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-2">
             <Button onClick={reset}><Plus className="h-4 w-4" aria-hidden /> New sale</Button>
+            {approved && done.invoice && (
+              <button
+                type="button"
+                onClick={() => generateInvoicePdf(done.invoice)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-brand-100 bg-brand-50 px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100"
+              >
+                <FileDown className="h-4 w-4" aria-hidden /> Download Invoice
+              </button>
+            )}
             {isAdmin && approved && (
               <Link href={`/customers/${done.customerId}`} className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">View customer ledger</Link>
             )}
@@ -251,7 +300,7 @@ export default function PosScreen({ isAdmin }) {
             })}
           </div>
 
-          {/* অপশনাল এক্সট্রা খরচ (গাড়ি ভাড়া / লেবার খরচ) */}
+          {/* অপশনাল এক্সট্রা খরচ (গাড়ি ভাড়া / লেবার খরচ) */}
           <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
             <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-navy-900">
               <Coins className="h-4 w-4 text-gold-600" aria-hidden />
