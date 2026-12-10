@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
-import { formatMoney } from "./money";
+
 const NAVY = "#0B2239";
 const BLUE = "#1769AA";
 const GOLD = "#F0A63D";
@@ -8,6 +8,9 @@ const SLATE = "#64748B";
 
 const unitOf = (category) => (String(category || "").toUpperCase() === "ROD" ? "KG" : "Bag");
 const fmtQty = (n) => Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+// PDF-এ টাকার চিহ্ন (৳) ভাঙা দেখায় বলে "Tk." ব্যবহার করা হচ্ছে
+const fmtTaka = (paisa) => `Tk. ${(Number(paisa || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // POS থেকে সেল কনফার্ম হওয়ার পর কল করে PDF ইনভয়েস ডাউনলোড করানো হয়
 export function generateInvoicePdf(data) {
@@ -67,8 +70,8 @@ export function generateInvoicePdf(data) {
     String(idx + 1),
     it.name || "—",
     `${fmtQty(it.qty)} ${it.unit}`,
-    formatMoney(it.rate),
-    formatMoney(it.lineTotal),
+    fmtTaka(it.rate),
+    fmtTaka(it.lineTotal),
   ]);
 
   doc.autoTable({
@@ -100,8 +103,8 @@ export function generateInvoicePdf(data) {
   }
 
   if (extraCost > 0) {
-    sumRow("Items Subtotal :", formatMoney(itemsSubtotal));
-    sumRow(extraCostLabel ? `${extraCostLabel} :` : "Extra Cost :", formatMoney(extraCost));
+    sumRow("Items Subtotal :", fmtTaka(itemsSubtotal));
+    sumRow(extraCostLabel ? `${extraCostLabel} :` : "Extra Cost :", fmtTaka(extraCost));
   }
 
   // Grand Total ব্যান্ড
@@ -112,12 +115,12 @@ export function generateInvoicePdf(data) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text("GRAND TOTAL :", summaryX, finalY + 2);
-  doc.text(formatMoney(total), pageWidth - margin, finalY + 2, { align: "right" });
+  doc.text(fmtTaka(total), pageWidth - margin, finalY + 2, { align: "right" });
   finalY += 28;
 
-  sumRow("Paid Amount :", formatMoney(paid));
-  if (due > 0) sumRow("Due Balance :", formatMoney(due), { color: "#BE123C", bold: true });
-  else if (advance > 0) sumRow("Advance Balance :", formatMoney(advance), { color: "#047857", bold: true });
+  sumRow("Paid Amount :", fmtTaka(paid));
+  if (due > 0) sumRow("Due Balance :", fmtTaka(due), { color: "#BE123C", bold: true });
+  else if (advance > 0) sumRow("Advance Balance :", fmtTaka(advance), { color: "#047857", bold: true });
 
   // পেমেন্ট মেথড ব্যাজ
   finalY += 12;
@@ -142,8 +145,17 @@ export function generateInvoicePdf(data) {
     doc.text(`Note: ${remarks}`, margin, finalY, { maxWidth: pageWidth - margin * 2 });
   }
 
+  // স্বাক্ষরের জায়গা
+  const sigY = finalY + 70;
+  doc.setDrawColor(NAVY);
+  doc.line(pageWidth - margin - 160, sigY, pageWidth - margin, sigY);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(SLATE);
+  doc.text("Authorized Signature", pageWidth - margin - 80, sigY + 14, { align: "center" });
+
   doc.setDrawColor(BLUE);
-  doc.line(margin, finalY + 18, pageWidth - margin, finalY + 18);
+  doc.line(margin, sigY + 34, pageWidth - margin, sigY + 34);
 
   doc.save(`${(invoiceNo || "invoice").replace(/\s+/g, "-")}.pdf`);
 }
